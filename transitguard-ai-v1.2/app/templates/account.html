@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}My account{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>My account</h1>
+<div class="card"><dl class="kv">
+  <dt>Name</dt><dd>{{ user.full_name }}</dd><dt>Email</dt><dd>{{ user.email }}</dd><dt>Role</dt><dd>{{ user.role|label }}</dd>
+  {% if user.driver %}<dt>Employee no.</dt><dd>{{ user.driver.employee_number }}</dd><dt>Transport</dt><dd>{{ user.driver.transport_type|label }}</dd><dt>Depot</dt><dd>{{ user.driver.depot or '—' }}</dd>{% endif %}
+  <dt>Last sign-in</dt><dd>{{ user.last_login_at|dt }}</dd></dl></div>
+<div class="card"><h2>Location sharing</h2>
+  <p>When enabled, your device location is attached <em>only to reports and SOS alerts you submit</em> so the control room can find you. It is never tracked in the background. Your browser will also ask for permission.</p>
+  <form method="post" action="/account/location-consent">{{ m.csrf() }}
+    <label class="check field"><input type="checkbox" name="consent" value="1" {{ 'checked' if user.location_consent }}> Share my location with reports I submit</label>
+    <button class="btn" type="submit">Save</button></form></div>
+<div class="card"><h2>Your data</h2>
+  <p>Download a copy of the personal data held about you (UK GDPR right of access).</p>
+  <a class="btn secondary" href="/api/auth/me/export" download="my-transitguard-data.json">Download my data (JSON)</a>
+  <p class="hint"><a href="/privacy">Read the privacy notice</a></p></div>
+{% endblock %}

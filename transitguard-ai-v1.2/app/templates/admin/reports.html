@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Operational reports{% endblock %}
+{% block content %}
+<h1>Operational reports</h1>
+<div class="grid g2">
+<form method="get" action="/admin/reports/download" class="card"><h2>Export incident report (CSV)</h2>
+  <div class="grid g2"><div class="field"><label>From</label><input type="date" name="start"></div><div class="field"><label>To</label><input type="date" name="end" value="{{ today }}"></div></div>
+  <label class="check field"><input type="checkbox" name="include_sim" value="1"> Include simulation / demo incidents</label>
+  <button class="btn">Download CSV</button>
+  <p class="hint">Includes severity, AI vs human severity, timings, team, resolution. Opens in Excel or Google Sheets. Exports are recorded in the audit log.</p></form>
+<div class="card"><h2>Real incidents — last {{ days }} days</h2>
+  <dl class="kv"><dt>Total</dt><dd>{{ s.total }}</dd><dt>Active</dt><dd>{{ s.active }}</dd><dt>SOS</dt><dd>{{ s.sos }}</dd>
+  <dt>Mean resolution</dt><dd>{{ s.mean_resolution_minutes if s.mean_resolution_minutes is not none else '—' }} min</dd>
+  <dt>Critical / high</dt><dd>{{ s.by_severity.critical }} / {{ s.by_severity.high }}</dd><dt>AI overrides</dt><dd>{{ s.ai_overrides }} ({{ s.override_rate }}%)</dd></dl>
+  <p><a href="/control/analytics">Full analytics →</a></p></div></div>
+{% endblock %}

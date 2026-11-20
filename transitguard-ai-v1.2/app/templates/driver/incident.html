@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ inc.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ inc.reference }} · {{ inc.title }}</h1>
+<p class="row">{{ m.sev(inc.severity) }} {{ m.status(inc.status) }} {{ m.flags(inc) }} <small>Reported {{ inc.created_at|dt }} via {{ inc.source }}</small></p></div></div>
+{% if inc.severity == 'critical' and inc.status not in ('resolved','closed') %}<div class="alert critical"><strong>Life at risk? Call 999.</strong> Follow your operator's emergency procedure while control responds.</div>{% endif %}
+<div class="cols-main">
+<div>
+  {{ m.ai_box(inc) }}
+  <div class="card" style="margin-top:1rem"><h2>Your report</h2><p style="white-space:pre-line">{{ inc.description }}</p>
+    <dl class="kv"><dt>Vehicle</dt><dd>{{ inc.vehicle.fleet_number if inc.vehicle else '—' }}</dd><dt>Route</dt><dd>{{ inc.route.code if inc.route else '—' }}</dd>
+    <dt>Location</dt><dd>{{ inc.location_text or '—' }}{% if inc.latitude %} <small>({{ '%.4f'|format(inc.latitude) }}, {{ '%.4f'|format(inc.longitude) }})</small>{% endif %}</dd>
+    <dt>Assigned to</dt><dd>{{ inc.assigned_team or 'Awaiting control room' }}</dd>
+    {% if inc.resolution_details %}<dt>Resolution</dt><dd>{{ inc.resolution_details }}</dd>{% endif %}</dl></div>
+  <div class="card"><h2>Attachments</h2>{{ m.attachments(inc) }}</div>
+</div>
+<aside>
+  <div class="card"><h2>Progress</h2>{{ m.history(inc) }}</div>
+  {% if inc.status not in ('closed',) %}
+  <div class="card"><h2>Add an update</h2>
+    <form method="post" action="/driver/incidents/{{ inc.id }}/update">{{ m.csrf() }}
+      <textarea name="note" required maxlength="2000" placeholder="e.g. Recovery vehicle has arrived" style="min-height:80px"></textarea>
+      <button class="btn block" style="margin-top:.5rem">Send update</button></form></div>
+  {% endif %}
+</aside>
+</div>
+{% endblock %}

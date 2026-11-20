@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Control room{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Control room — live incidents</h1>
+<p class="muted">Updates in real time. AI: <strong>{{ ai_provider }}</strong>{% if ai_provider == 'rules' %} (rule-based; add a Gemini/OpenAI key for LLM analysis){% endif %} · Weather feed: {% if weather_status.ok %}<span style="color:var(--ok)">OK</span>{% elif weather_status.ok is none %}not checked yet{% else %}<span style="color:var(--critical)">unavailable</span>{% endif %}</p></div>
+<div class="row"><a class="btn secondary" href="/control/map">🗺️ Map</a><a class="btn secondary" href="/control/broadcast">📣 Message drivers</a></div></div>
+
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat critical"><div class="n" id="count-critical">{{ counts.critical }}</div>Critical active</div>
+  <div class="stat high"><div class="n">{{ counts.high }}</div>High active</div>
+  <div class="stat medium"><div class="n">{{ counts.medium }}</div>Medium active</div>
+  <div class="stat low"><div class="n">{{ counts.low }}</div>Low active</div>
+  <div class="stat ok"><div class="n">{{ shifts|length }}</div>Drivers on shift</div>
+</div>
+
+<div class="cols-main">
+<div>
+  <form method="get" class="card filters" id="filters">
+    <div><label for="f-scope">Show</label><select id="f-scope" name="scope" data-autosubmit><option value="active" {{ 'selected' if filters.scope == 'active' }}>Active only</option><option value="all" {{ 'selected' if filters.scope == 'all' }}>All incidents</option></select></div>
+    <div><label for="f-sev">Severity</label><select id="f-sev" name="severity" data-autosubmit><option value="">Any</option>{% for s in severities|reverse %}<option value="{{ s }}" {{ 'selected' if filters.severity == s }}>{{ s|label }}</option>{% endfor %}</select></div>
+    <div><label for="f-status">Status</label><select id="f-status" name="status" data-autosubmit><option value="">Any</option>{% for s in statuses %}<option value="{{ s }}" {{ 'selected' if filters.status == s }}>{{ s|label }}</option>{% endfor %}</select></div>
+    <div><label for="f-type">Transport</label><select id="f-type" name="transport_type" data-autosubmit><option value="">Bus & train</option><option value="bus" {{ 'selected' if filters.transport_type == 'bus' }}>Bus</option><option value="train" {{ 'selected' if filters.transport_type == 'train' }}>Train</option></select></div>
+    <div><label for="f-cat">Incident type</label><select id="f-cat" name="category_id" data-autosubmit><option value="">Any</option>{% for c in categories %}<option value="{{ c.id }}" {{ 'selected' if filters.category_id == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+    <div><label for="f-veh">Vehicle</label><select id="f-veh" name="vehicle_id" data-autosubmit><option value="">Any</option>{% for v in vehicles %}<option value="{{ v.id }}" {{ 'selected' if filters.vehicle_id == v.id|string }}>{{ v.fleet_number }}</option>{% endfor %}</select></div>
+    <div><label for="f-route">Route</label><select id="f-route" name="route_id" data-autosubmit><option value="">Any</option>{% for r in routes %}<option value="{{ r.id }}" {{ 'selected' if filters.route_id == r.id|string }}>{{ r.code }}</option>{% endfor %}</select></div>
+    <div><label for="f-sim">Simulation</label><select id="f-sim" name="sim" data-autosubmit><option value="">Include</option><option value="hide" {{ 'selected' if filters.sim == 'hide' }}>Hide</option><option value="only" {{ 'selected' if filters.sim == 'only' }}>Only</option></select></div>
+    <div><label for="f-q">Search</label><input id="f-q" name="q" type="text" value="{{ filters.q }}" placeholder="Ref, text, place"></div>
+    <div class="row"><button class="btn small" type="submit">Filter</button><a class="btn secondary small" href="/control">Reset</a></div>
+  </form>
+  <div class="card" id="incident-feed" data-live-refresh>
+    <div class="row between"><h2>Incidents ({{ incidents|length }})</h2><small class="muted" id="feed-updated">Live</small></div>
+    {{ m.incident_rows(incidents, '/control/incidents/') }}
+  </div>
+</div>
+
+<aside>
+  <div class="card"><h2>Weather alerts</h2>
+    {% for a in alerts[:6] %}<div class="alert {{ 'critical' if a.severity in ('high','critical') else 'warn' }}" style="margin-bottom:.5rem"><span class="badge b-forecast">Forecast</span>{% if a.is_simulation %} <span class="badge b-sim">Sim</span>{% endif %} <strong>{{ a.title }}</strong><br><small>until {{ a.valid_to|dt('%a %H:%M') }}</small></div>
+    {% else %}<p class="muted">No active forecast alerts.</p>{% endfor %}
+    <form method="post" action="/control/weather/refresh">{{ m.csrf() }}<button class="btn secondary small" type="submit">Check weather now</button></form></div>
+
+  <div class="card"><h2>Drivers on shift</h2>
+    <ul class="list">{% for s in shifts %}<li><strong>{{ s.driver.user.full_name }}</strong> — {{ s.transport_type }} {{ s.vehicle.fleet_number }} on {{ s.route.code }}<br><small>since {{ s.started_at|dt('%H:%M') }}{% if s.shift_reference %} · {{ s.shift_reference }}{% endif %}</small></li>
+    {% else %}<li class="muted">Nobody on shift.</li>{% endfor %}</ul></div>
+
+  <div class="card"><h2>Simulation mode</h2>
+  {% if sim_enabled %}
+    <p class="hint">Creates clearly-labelled training incidents and weather alerts. No emails, no real-world alerts.</p>
+    <form method="post" action="/control/simulation" class="stack">{{ m.csrf() }}
+      {% for key, sc in scenarios.items() %}<button class="btn secondary block" name="scenario" value="{{ key }}" type="submit">▶ {{ sc.label }}</button>{% endfor %}
+      <button class="btn danger small block" name="scenario" value="__clear__" type="submit" data-confirm="Remove all simulation incidents, alerts and notifications?">Clear simulation data</button>
+    </form>
+  {% else %}<p class="muted">Disabled by administrator.</p>{% endif %}
+  </div>
+</aside>
+</div>
+{% endblock %}

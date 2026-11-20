@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}AI usage & cost{% endblock %}
+{% block content %}
+<div class="page-head"><h1>AI usage & cost</h1>
+<form method="get" class="row"><select name="days" data-autosubmit>{% for d in [1,7,30,90] %}<option value="{{ d }}" {{ 'selected' if days == d }}>Last {{ d }} day{{ 's' if d > 1 }}</option>{% endfor %}</select></form></div>
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat low"><div class="n">{{ calls }}</div>AI calls</div>
+  <div class="stat ok"><div class="n">£{{ '%.4f'|format(total_usd * rate) }}</div>Spent (${{ '%.4f'|format(total_usd) }})</div>
+  <div class="stat medium"><div class="n">{{ '£%.5f'|format(avg_q * rate) if avg_q is not none else '—' }}</div>Average per driver question</div>
+  <div class="stat low"><div class="n" style="font-size:1.2rem">{{ model }}</div>Active model ({{ provider }})</div>
+</div>
+<div class="grid g2">
+<div class="card"><h2>Current configuration</h2><dl class="kv">
+  <dt>Provider</dt><dd>{{ provider }}{% if provider == 'rules' %} — no API key set; the rule-based classifier and offline assistant are used{% endif %}</dd>
+  <dt>Model</dt><dd>{{ model }}</dd>
+  <dt>Price set</dt><dd>${{ pin }} input / ${{ pout }} output per million tokens{% if provider == 'gemini' and pin == 0 %} <small>(set PRICE_GEMINI_* in .env)</small>{% endif %}</dd>
+  <dt>Est. per question</dt><dd>£{{ '%.5f'|format(est_q * rate) }} <small>(1,000 input + 150 output tokens)</small></dd>
+  <dt>Exchange rate</dt><dd>£{{ rate }} per $1 (USD_TO_GBP)</dd>
+  <dt>Order (auto)</dt><dd>Claude → OpenAI → Gemini → rules</dd></dl>
+  <p class="hint">Prices are configured in <code>.env</code> (PRICE_ANTHROPIC_INPUT etc.). Check the provider's pricing page before budgeting.</p></div>
+<form method="get" class="card"><h2>Monthly projection (driver questions)</h2>
+  <input type="hidden" name="days" value="{{ days }}">
+  <div class="grid g2"><div class="field"><label>Drivers</label><input type="number" name="drivers" min="1" value="{{ projection.drivers }}"></div>
+  <div class="field"><label>Questions per driver per day</label><input type="number" name="per_day" min="1" value="{{ projection.per_day }}"></div></div>
+  <p style="font-size:1.3rem"><strong>{{ '{:,}'.format(projection.questions) }}</strong> questions ≈ <strong>£{{ '%.2f'|format(projection.usd * rate) }}</strong> a month</p>
+  <p class="hint">Uses the measured average cost per question when available, otherwise the estimate. Storage and SMS are extra.</p>
+  <button class="btn secondary small">Recalculate</button></form>
+</div>
+<div class="card table-wrap"><h2>Breakdown</h2><table><thead><tr><th>Provider</th><th>Model</th><th>Purpose</th><th>Calls</th><th>Failed</th><th>Input tokens</th><th>Output tokens</th><th>Cost</th></tr></thead><tbody>
+{% for (p, mdl, purpose), g in groups.items() %}<tr><td>{{ p }}</td><td>{{ mdl }}</td><td>{{ purpose }}</td><td>{{ g.calls }}</td><td>{{ g.failed }}</td><td>{{ '{:,}'.format(g['in']) }}</td><td>{{ '{:,}'.format(g.out) }}</td><td>£{{ '%.5f'|format(g.usd * rate) }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No AI calls yet{% if provider == 'rules' %} — add an API key to .env to enable AI{% endif %}.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

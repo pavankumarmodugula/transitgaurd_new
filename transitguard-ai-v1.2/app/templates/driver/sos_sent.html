@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}SOS {{ inc.reference }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+{% if inc.status == 'cancelled' %}
+<div class="alert success"><h1>SOS cancelled — {{ inc.reference }}</h1><p>Control and alerted colleagues have been told you are safe. Control may still contact you to confirm.</p></div>
+{% else %}
+<div class="alert critical" role="alert">
+  <h1>SOS sent — {{ inc.reference }}</h1>
+  {% if inc.is_simulation %}<p><span class="badge b-sim">Simulation</span> Training alert only — no real texts were sent.</p>{% endif %}
+  <p>Control has a <strong>CRITICAL</strong> alert{% if inc.latitude %} with your location{% endif %}. Nearby colleagues on shift are being alerted. Stay safe.</p>
+  <p><strong>Life at risk? Call 999 now — the app does not do this for you.</strong></p>
+  <a class="btn danger" href="tel:999">📞 Call 999</a>
+</div>
+{% endif %}
+
+<div class="card" data-live-refresh><h2>Who has been alerted</h2>
+  {% set replies = log.responses %}
+  {% if replies %}<ul class="list">{% for r in replies %}<li><strong>{{ r.user.full_name }}</strong> — {{ {'on_my_way':'🚶 on the way','cannot_help':'cannot help','acknowledged':'✅ acknowledged'}[r.response] }} <small>{{ r.created_at|dt('%H:%M:%S') }}</small>{% if r.note %}<br><small>{{ r.note }}</small>{% endif %}</li>{% endfor %}</ul>{% endif %}
+  {% set people = {} %}
+  <ul class="list">
+  {% for d in log.dispatches if d.channel == 'inapp' %}
+    <li>{{ '🎧 Control' if d.recipient_role == 'control' else '🚌 Colleague' }}: <strong>{{ d.recipient.full_name if d.recipient else '—' }}</strong>{% if d.distance_km is not none %} · {{ d.distance_km }} km{% endif %} <small>· stage {{ d.stage }} · {{ d.sent_at|dt('%H:%M:%S') }}</small></li>
+  {% else %}<li class="muted">Alerting…</li>{% endfor %}
+  </ul>
+  <p class="hint">Stage {{ inc.sos_stage }}. If no colleague replies, the alert widens automatically and text messages are sent.</p>
+</div>
+
+{% if inc.status not in ('cancelled','resolved','closed') %}
+<form method="post" action="/driver/sos/{{ inc.id }}/cancel" class="card" data-confirm="Cancel the SOS and tell control you are safe?">{{ m.csrf() }}
+  <h2>I'm safe</h2>
+  <p class="muted">Pressed by mistake, or the danger has passed? This cancels the alert, tells control and colleagues, and is logged.</p>
+  <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" type="text" maxlength="500" placeholder="e.g. pressed by accident"></div>
+  <button class="btn ok block" style="min-height:64px;font-size:1.15rem">✅ I'm safe — cancel SOS</button>
+</form>
+{% endif %}
+
+<div class="card"><h2>Approved procedure</h2>
+  {% if inc.category and inc.category.guidance %}<p><strong>{{ inc.category.name }}:</strong> {{ inc.category.guidance }}</p>{% endif %}
+  <ul>{% for r in inc.recommendations %}<li>{{ r }}</li>{% endfor %}</ul>
+  <p class="hint">These steps come from your operator's approved procedures, not from AI.</p></div>
+<div class="card"><h2>Emergency contacts</h2>
+<ul class="list">{% for c in contacts %}<li><strong><a href="tel:{{ c.number|replace(' ','') }}">{{ c.number }}</a></strong> — {{ c.name }}</li>{% endfor %}</ul></div>
+<p class="row"><a class="btn" href="/driver/incidents/{{ inc.id }}">Full timeline</a> <a class="btn secondary" href="/driver">Dashboard</a></p>
+{% endblock %}

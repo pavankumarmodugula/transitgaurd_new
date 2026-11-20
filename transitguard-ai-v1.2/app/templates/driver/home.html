@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Driver dashboard{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Hello, {{ user.full_name.split(' ')[0] }}</h1>
+  <p class="muted">Use this app only when your vehicle is safely stopped or through approved hands-free systems.</p></div></div>
+
+<div class="cols-main">
+<div>
+  <a class="sos-btn" href="/driver/sos" aria-label="Emergency SOS">SOS<small>Emergency — alerts the control room</small></a>
+  <div class="tiles" style="margin-top:1rem">
+    <a class="tile" href="/driver/report"><span class="ico">📝</span>Report an incident<small class="muted">Text or photo</small></a>
+    <a class="tile" href="/driver/voice"><span class="ico">🎙️</span>Voice report<small class="muted">When stopped</small></a>
+    <a class="tile" href="/driver/report/vehicle"><span class="ico">🔧</span>Vehicle fault<small class="muted">Engine, brakes, doors…</small></a>
+    <a class="tile" href="/driver/report/passenger"><span class="ico">🧍</span>Passenger safety<small class="muted">Medical, security…</small></a>
+    <a class="tile" href="/driver/weather"><span class="ico">🌦️</span>Weather alerts<small class="muted">{{ alerts|length }} active on route</small></a>
+    <a class="tile" href="/driver/incidents"><span class="ico">📋</span>My reports<small class="muted">Track progress</small></a>
+    <a class="tile" href="/driver/assistant"><span class="ico">🤖</span>AI assistant<small class="muted">Ask any question</small></a>
+  </div>
+
+  <div class="card" style="margin-top:1rem"><div class="row between"><h2>Recent reports</h2><a href="/driver/incidents">All</a></div>
+    {{ m.incident_rows(recent, '/driver/incidents/') }}</div>
+</div>
+
+<aside>
+  <div class="card"><h2>Current shift</h2>
+  {% if shift %}
+    <dl class="kv">
+      <dt>Transport</dt><dd>{{ shift.transport_type|label }}</dd>
+      <dt>Vehicle</dt><dd><strong>{{ shift.vehicle.fleet_number }}</strong><br><small>{{ shift.vehicle.model or '' }} {{ shift.vehicle.registration or '' }}</small></dd>
+      <dt>Route</dt><dd><strong>{{ shift.route.code }}</strong> {{ shift.route.name }}</dd>
+      <dt>Shift ref</dt><dd>{{ shift.shift_reference or '—' }}</dd>
+      <dt>Started</dt><dd>{{ shift.started_at|dt('%H:%M') }} ({{ shift.started_at|ago }})</dd>
+    </dl>
+    <form method="post" action="/driver/shift/end" style="margin-top:.75rem" data-confirm="End your current shift?">{{ m.csrf() }}
+      <button class="btn secondary block" type="submit">End shift</button></form>
+  {% else %}
+    <p>No active shift. Start one so reports include your vehicle and route.</p>
+    <a class="btn block" href="/driver/shift">Start shift</a>
+  {% endif %}
+  </div>
+
+  <div class="card"><h2>Weather on your route</h2>
+  {% for a in alerts[:3] %}
+    <div class="alert {{ 'critical' if a.severity == 'critical' else 'warn' }}">
+      <span class="badge b-forecast">Forecast</span> {% if a.is_simulation %}<span class="badge b-sim">Simulation</span>{% endif %}
+      <strong>{{ a.title }}</strong><br><small>{{ a.message }}</small></div>
+  {% else %}
+    <p class="muted">{% if shift %}No active forecast warnings for route {{ shift.route.code }}.{% else %}Start a shift to see route warnings.{% endif %}</p>
+  {% endfor %}
+  <a href="/driver/weather">Weather dashboard →</a></div>
+
+  <div class="card"><div class="row between"><h2>Notifications</h2><a href="/notifications">All</a></div>
+    <ul class="list">{% for n in notes %}<li><strong>{{ n.title }}</strong><br><small>{{ n.created_at|ago }}</small></li>{% else %}<li class="muted">None yet.</li>{% endfor %}</ul></div>
+
+  <div class="card"><h2>Location sharing</h2>
+    <p>{% if user.location_consent %}✅ On — your location is attached to reports you submit.{% else %}Off — reports will not include your position.{% endif %}</p>
+    <a href="/account">Change</a></div>
+</aside>
+</div>
+{% endblock %}

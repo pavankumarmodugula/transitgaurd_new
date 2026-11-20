@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Emergency SOS{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="alert critical" role="alert">
+  <h1 style="color:var(--critical)">Emergency SOS</h1>
+  <p><strong>If anyone's life is at risk, call 999 now.</strong> This app alerts your control room — it does <strong>not</strong> contact emergency services and does not replace your operator's emergency procedures{% if shift and shift.transport_type == 'train' %} or a GSM-R emergency call to the signaller{% endif %}.</p>
+  <a class="btn danger" href="tel:999">📞 Call 999</a>
+</div>
+
+<form method="post" action="/driver/sos" class="card" data-geo data-sos-outbox id="sos-form">{{ m.csrf() }}
+  <input type="hidden" name="latitude"><input type="hidden" name="longitude">
+  <h2>1. What is the emergency?</h2>
+  <div class="choice-grid field" role="radiogroup">
+  {% for c in categories %}
+    <label class="choice"><input type="radio" name="category_code" value="{{ c.code }}" required><span>{{ c.name }}</span></label>
+  {% endfor %}
+  </div>
+  <div class="field"><label for="note">2. Anything else? (optional — skip if busy)</label><input id="note" name="note" type="text" maxlength="500" placeholder="e.g. coach C, passenger not breathing"></div>
+  <h2>3. Details sent automatically</h2>
+  <dl class="kv field">
+    <dt>Vehicle</dt><dd>{{ shift.vehicle.fleet_number if shift else 'No active shift' }}</dd>
+    <dt>Route</dt><dd>{{ shift.route.code ~ ' ' ~ shift.route.name if shift else '—' }}</dd>
+    <dt>Time</dt><dd id="sos-time">now</dd>
+    <dt>Location</dt><dd><span data-geo-status>{% if user.location_consent %}Getting location…{% else %}Location sharing is off (<a href="/account">enable</a>){% endif %}</span></dd>
+  </dl>
+  <label class="check field"><input type="checkbox" name="is_simulation" value="1"> This is a training / simulation alert (not a real emergency)</label>
+  <button class="hold-btn" type="submit" id="sos-hold" aria-describedby="hold-hint"><span class="fill"></span><span id="hold-label">HOLD FOR 2 SECONDS TO SEND SOS</span></button>
+  <p class="hint" id="hold-hint" style="text-align:center">Press and hold (or hold Space/Enter) for two seconds. Control is alerted first, then the nearest on-shift colleagues.</p>
+  <p style="text-align:center"><a class="btn secondary" href="tel:{{ control_number|replace(' ','') }}" id="call-control">📞 Call control directly</a></p>
+</form>
+
+<div class="card"><h2>Emergency contacts</h2>
+<ul class="list">{% for c in contacts %}<li><strong><a href="tel:{{ c.number|replace(' ','') }}">{{ c.number }}</a></strong> — {{ c.name }} <small>{{ c.note }}</small></li>{% endfor %}</ul></div>
+{% endblock %}

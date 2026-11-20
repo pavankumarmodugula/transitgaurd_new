@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Approved procedures{% endblock %}
+{% block content %}
+<h1>Approved procedures</h1>
+<p class="muted">The driver AI assistant searches these and sends only the 2–3 best matches to the model, which must answer from them. If the AI is unavailable, drivers see the procedure text directly. <strong>The seeded procedures are pilot samples — replace them with your operator's approved wording.</strong></p>
+<div class="cols-main"><div class="card table-wrap"><table><thead><tr><th>Title</th><th>Applies to</th><th>Version</th><th>Status</th><th></th></tr></thead><tbody>
+{% for p in procedures %}<tr><td><strong>{{ p.title }}</strong><br><small><code>{{ p.code }}</code> · {{ p.approved_by or '' }}</small></td><td>{{ p.transport_type }}</td><td>{{ p.version }}</td><td>{{ 'Active' if p.is_active else 'Inactive' }}</td><td><a href="/admin/procedures?edit={{ p.id }}">Edit</a></td></tr>{% endfor %}
+</tbody></table></div>
+<div class="card"><h2>{{ 'Edit ' ~ editing.title if editing else 'Add procedure' }}</h2>
+<form method="post" action="/admin/procedures">{{ m.csrf() }}<input type="hidden" name="pid" value="{{ editing.id if editing else '' }}">
+  <div class="field"><label>Code</label><input name="code" type="text" required pattern="[a-z0-9_]{2,60}" value="{{ editing.code if editing else '' }}"></div>
+  <div class="field"><label>Title</label><input name="title" type="text" required value="{{ editing.title if editing else '' }}"></div>
+  <div class="field"><label>Applies to</label><select name="transport_type">{% for t in ['all','bus','train'] %}<option value="{{ t }}" {{ 'selected' if editing and editing.transport_type == t }}>{{ t|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Procedure text (approved wording)</label><textarea name="body" required style="min-height:200px">{{ editing.body if editing else '' }}</textarea></div>
+  <div class="field"><label>Search keywords</label><input name="keywords" type="text" value="{{ editing.keywords if editing else '' }}"><div class="hint">Words drivers might use, e.g. "unwell faint collapsed".</div></div>
+  <div class="grid g2"><div class="field"><label>Version</label><input name="version" type="text" value="{{ editing.version if editing else '1.0' }}"></div>
+  <div class="field"><label>Approved by</label><input name="approved_by" type="text" value="{{ editing.approved_by or '' if editing else '' }}"></div></div>
+  <label class="check field"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not editing or editing.is_active }}> Active</label>
+  <button class="btn block">Save</button>{% if editing %} <a href="/admin/procedures">Cancel</a>{% endif %}</form></div></div>
+{% endblock %}

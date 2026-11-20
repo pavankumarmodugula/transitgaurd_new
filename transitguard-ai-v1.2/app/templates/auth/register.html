@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Driver registration{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Driver registration</h1>
+  <p class="muted">Create your driver account. An administrator will verify your employee number and activate your account before you can sign in.</p>
+  {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="/register">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <div class="grid g2">
+      <div class="field"><label for="full_name">Full name</label><input id="full_name" name="full_name" type="text" required value="{{ form.full_name or '' }}"></div>
+      <div class="field"><label for="email">Work email</label><input id="email" name="email" type="email" required value="{{ form.email or '' }}"></div>
+      <div class="field"><label for="employee_number">Employee number</label><input id="employee_number" name="employee_number" type="text" required value="{{ form.employee_number or '' }}"></div>
+      <div class="field"><label for="phone">Phone (optional)</label><input id="phone" name="phone" type="tel" value="{{ form.phone or '' }}"></div>
+      <div class="field"><label for="transport_type">I drive</label>
+        <select id="transport_type" name="transport_type" required>
+          <option value="bus" {{ 'selected' if form.transport_type == 'bus' }}>Buses</option>
+          <option value="train" {{ 'selected' if form.transport_type == 'train' }}>Trains</option>
+        </select></div>
+      <div class="field"><label for="depot">Depot (optional)</label><input id="depot" name="depot" type="text" value="{{ form.depot or '' }}"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required minlength="10" autocomplete="new-password">
+        <div class="hint">At least 10 characters including a letter and a number.</div></div>
+      <div class="field"><label for="password_confirm">Confirm password</label><input id="password_confirm" name="password_confirm" type="password" required minlength="10" autocomplete="new-password"></div>
+    </div>
+    <label class="check field"><input type="checkbox" name="privacy_ack" value="1" required> I have read the <a href="/privacy" target="_blank">privacy notice</a> explaining how my reports, location (only if I enable it) and recordings are processed.</label>
+    <button class="btn block" type="submit">Register</button>
+  </form>
+  <p style="margin-top:1rem"><a href="/login">Back to sign in</a></p>
+</div>
+{% endblock %}

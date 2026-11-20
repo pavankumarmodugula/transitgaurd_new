@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Emergency & incident categories{% endblock %}
+{% block content %}
+<h1>Emergency & incident categories</h1>
+<p class="muted">Categories drive AI classification choices, SOS options, default severity, team routing and approved guidance shown to drivers.</p>
+<div class="cols-main"><div class="card table-wrap"><table><thead><tr><th>Name</th><th>Group</th><th>Applies to</th><th>Default</th><th>Team</th><th>SOS</th><th></th></tr></thead><tbody>
+{% for c in categories %}<tr class="{{ '' if c.is_active else 'muted' }}"><td><strong>{{ c.name }}</strong><br><small><code>{{ c.code }}</code>{% if not c.is_active %} · inactive{% endif %}</small></td><td>{{ c.group|label }}</td><td>{{ c.transport_type }}</td>
+<td>{{ m.sev(c.default_severity) }}</td><td>{{ c.team }}</td><td>{{ '✓' if c.is_sos else '' }}</td><td><a href="/admin/categories?edit={{ c.id }}">Edit</a></td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><h2>{{ 'Edit ' ~ editing.name if editing else 'Add category' }}</h2>
+<form method="post" action="/admin/categories">{{ m.csrf() }}<input type="hidden" name="cid" value="{{ editing.id if editing else '' }}">
+  <div class="field"><label>Code (lowercase_with_underscores)</label><input name="code" type="text" required pattern="[a-z0-9_]{2,60}" value="{{ editing.code if editing else '' }}"></div>
+  <div class="field"><label>Name</label><input name="name" type="text" required value="{{ editing.name if editing else '' }}"></div>
+  <div class="field"><label>Group</label><select name="group">{% for g in groups %}<option value="{{ g }}" {{ 'selected' if editing and editing.group == g }}>{{ g|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Applies to</label><select name="transport_type">{% for t in ['all','bus','train'] %}<option value="{{ t }}" {{ 'selected' if editing and editing.transport_type == t }}>{{ t|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Default severity</label><select name="default_severity">{% for s in severities %}<option value="{{ s }}" {{ 'selected' if (editing.default_severity if editing else 'medium') == s }}>{{ s|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Team</label><select name="team">{% for t in teams %}<option {{ 'selected' if editing and editing.team == t }}>{{ t }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Approved guidance shown to drivers</label><textarea name="guidance" style="min-height:80px">{{ editing.guidance or '' if editing else '' }}</textarea></div>
+  <label class="check field"><input type="checkbox" name="is_sos" value="1" {{ 'checked' if editing and editing.is_sos }}> Show on SOS screen</label>
+  <label class="check field"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not editing or editing.is_active }}> Active</label>
+  <button class="btn block">Save</button>{% if editing %} <a href="/admin/categories">Cancel</a>{% endif %}</form>
+  <p class="hint">New categories become available to the AI and drivers immediately. Keyword rules for the offline classifier live in <code>app/catalog.py</code>.</p></div></div>
+{% endblock %}

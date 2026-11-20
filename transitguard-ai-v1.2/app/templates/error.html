@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Error {{ code }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{% if code == 404 %}Not found{% elif code == 403 %}Not allowed{% elif code == 429 %}Slow down{% else %}Something went wrong{% endif %}</h1>
+  <p>{{ message }}</p>
+  <p class="row"><a class="btn" href="/">Go to my dashboard</a> <a class="btn secondary" href="javascript:history.back()">Back</a></p>
+</div>
+<div class="alert critical">If this is an emergency and the app is not working, call <strong>999</strong> and use your operator's radio or phone procedure.</div>
+{% endblock %}

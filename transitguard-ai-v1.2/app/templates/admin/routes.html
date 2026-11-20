@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Routes{% endblock %}
+{% block content %}
+<h1>Routes</h1>
+<div class="cols-main"><div class="card table-wrap"><table><thead><tr><th>Code</th><th>Name</th><th>Type</th><th>Stops / waypoints</th><th>Status</th><th></th></tr></thead><tbody>
+{% for r in routes %}<tr><td><strong>{{ r.code }}</strong></td><td>{{ r.name }}<br><small>{{ r.description or '' }}</small></td><td>{{ r.transport_type }}</td>
+<td><small>{{ r.waypoints|map(attribute=2)|join(' → ') }}</small></td><td>{{ 'Active' if r.is_active else 'Inactive' }}</td><td><a href="/admin/routes?edit={{ r.id }}">Edit</a></td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><h2>{{ 'Edit ' ~ editing.code if editing else 'Add route' }}</h2>
+<form method="post" action="/admin/routes">{{ m.csrf() }}<input type="hidden" name="rid" value="{{ editing.id if editing else '' }}">
+  <div class="field"><label>Code</label><input name="code" type="text" required value="{{ editing.code if editing else '' }}"></div>
+  <div class="field"><label>Name</label><input name="name" type="text" required value="{{ editing.name if editing else '' }}"></div>
+  <div class="field"><label>Type</label><select name="transport_type">{% for t in ['bus','train'] %}<option value="{{ t }}" {{ 'selected' if editing and editing.transport_type == t }}>{{ t|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Description</label><input name="description" type="text" value="{{ editing.description or '' if editing else '' }}"></div>
+  <div class="field"><label>Waypoints (one per line: lat, lng, name)</label>
+    <textarea name="waypoints" style="min-height:150px;font-family:monospace">{% if editing %}{% for w in editing.waypoints %}{{ w[0] }}, {{ w[1] }}, {{ w[2] if w|length > 2 else '' }}
+{% endfor %}{% endif %}</textarea><div class="hint">Used for the map and for checking the weather along the route.</div></div>
+  <label class="check field"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not editing or editing.is_active }}> Active</label>
+  <button class="btn block">Save</button>{% if editing %} <a href="/admin/routes">Cancel</a>{% endif %}</form></div></div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Audit log</h1>
+<form method="get" class="row"><input name="action" type="text" placeholder="Filter by action prefix e.g. incident." value="{{ action }}"><button class="btn small">Filter</button></form></div>
+<div class="card table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th><th>Details</th><th>IP</th></tr></thead><tbody>
+{% for a in logs %}<tr><td>{{ a.created_at|dt('%d %b %H:%M:%S') }}</td><td>{{ a.user.email if a.user else 'system' }}</td><td><code>{{ a.action }}</code></td><td>{{ a.entity or '' }} {{ a.entity_id or '' }}</td>
+<td><small>{{ a.details|tojson if a.details else '' }}</small></td><td><small>{{ a.ip or '' }}</small></td></tr>{% else %}<tr><td colspan="6" class="muted">No entries.</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

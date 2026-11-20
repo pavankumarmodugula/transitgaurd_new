@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block content %}
+<div class="auth-wrap"><div class="auth-card">
+  <div class="card">
+    <h1>Sign in <small class="muted" style="font-size:.9rem">v{{ app_version }}</small></h1>
+    <p class="muted">Driver safety, emergency and incident reporting.</p>
+    {% if error %}<div class="alert error" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="/login" autocomplete="on">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="next" value="{{ next or '' }}">
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" value="{{ email or '' }}"></div>
+      <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" required autocomplete="current-password"></div>
+      <button class="btn block" type="submit">Sign in</button>
+    </form>
+    <p style="margin-top:1rem">New driver? <a href="/register">Register for an account</a></p>
+  </div>
+  <div class="alert critical"><strong>Emergency?</strong> If anyone's life is at risk call <strong>999</strong> now. Do not wait to sign in.</div>
+  <details class="card demo-accounts"><summary><strong>Pilot demo accounts</strong></summary>
+    <table><tr><th>Role</th><th>Email</th><th>Password</th></tr>
+      <tr><td>Bus driver</td><td><code>bus.driver@transitguard.demo</code></td><td><code>Demo!Bus2026</code></td></tr>
+      <tr><td>Bus driver 2 (nearby colleague)</td><td><code>bus.driver2@transitguard.demo</code></td><td><code>Demo!Bus2026b</code></td></tr>
+      <tr><td>Train driver</td><td><code>train.driver@transitguard.demo</code></td><td><code>Demo!Train2026</code></td></tr>
+      <tr><td>Control room</td><td><code>control@transitguard.demo</code></td><td><code>Demo!Control2026</code></td></tr>
+      <tr><td>Administrator</td><td><code>admin@transitguard.demo</code></td><td><code>Demo!Admin2026</code></td></tr>
+    </table>
+  </details>
+</div></div>
+{% endblock %}

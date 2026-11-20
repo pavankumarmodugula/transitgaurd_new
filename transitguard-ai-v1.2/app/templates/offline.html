@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Offline{% endblock %}
+{% block scripts %}<script src="/static/js/offline.js"></script>{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="alert warn" id="reconnect" role="status"><strong>Can't reach the TransitGuard server.</strong> This can mean your phone has no signal, or (on a computer) the app server has been stopped.
+<span id="reconnect-status">Checking again every 5 seconds — this page will reload automatically when it's back.</span>
+<button class="btn secondary small" type="button" id="retry-now">Try again now</button></div>
+<div class="alert critical"><h1>You are offline</h1>
+<p><strong>Life at risk? Call 999 now.</strong> Then contact your control room by cab radio, GSM-R or your operator's phone procedure.</p></div>
+<div class="card"><h2>Fallback reporting</h2>
+<p>Text reports you submit while offline are saved on this device and sent automatically when the connection returns. You can see queued reports below.</p>
+<ul class="list" id="outbox-list"><li class="muted">No queued reports.</li></ul></div>
+{% endblock %}

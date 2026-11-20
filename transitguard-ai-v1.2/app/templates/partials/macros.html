@@ -1,0 +1,67 @@
+{% macro sev(s) -%}<span class="badge {{ SEV_CLASS.get(s, 'sev-low') }}">{{ s }}</span>{%- endmacro %}
+{% macro status(s) -%}<span class="badge {{ STATUS_CLASS.get(s, '') }}">{{ s|label }}</span>{%- endmacro %}
+{% macro flags(inc) -%}
+  {% if inc.is_sos %}<span class="badge b-sos">SOS</span>{% endif %}
+  {% if inc.is_simulation %}<span class="badge b-sim" title="Simulation / demo data — not a real event">Simulation</span>{% endif %}
+  {% if inc.severity_overridden %}<span class="badge b-verified" title="Severity set by a human operator">Human-set</span>{% endif %}
+{%- endmacro %}
+
+{% macro ai_box(inc, show_detail=True) -%}
+<section class="ai-box" aria-label="AI assessment">
+  <div class="ai-head"><span class="badge b-ai">AI-generated</span> Assessment — not verified</div>
+  <p>{{ inc.ai_summary }}</p>
+  {% if show_detail %}
+  <p class="row"><span>AI severity: {{ sev(inc.ai_severity or inc.severity) }}</span>
+     <span>Current severity: {{ sev(inc.severity) }}</span>
+     {% if inc.category %}<span>Category: <strong>{{ inc.category.name }}</strong></span>{% endif %}</p>
+  {% endif %}
+  {% if inc.recommendations %}
+  <strong>Escalation (from approved operator procedures):</strong>
+  <ul>{% for r in inc.recommendations %}<li>{{ r }}</li>{% endfor %}</ul>
+  {% endif %}
+  <p class="hint" style="margin-top:.5rem">Humans review every report and can change the category or severity. Approved procedures and emergency services always take priority.</p>
+</section>
+{%- endmacro %}
+
+{% macro incident_rows(incidents, link_prefix) -%}
+<div class="table-wrap"><table>
+  <thead><tr><th>Ref</th><th>Severity</th><th>Incident</th><th>Status</th><th class="hide-sm">Vehicle / route</th><th>Reported</th></tr></thead>
+  <tbody>
+  {% for i in incidents %}
+  <tr class="row-{{ i.severity }}" data-incident-id="{{ i.id }}">
+    <td><a href="{{ link_prefix }}{{ i.id }}"><strong>{{ i.reference }}</strong></a></td>
+    <td>{{ sev(i.severity) }}</td>
+    <td><a href="{{ link_prefix }}{{ i.id }}">{{ i.title }}</a> {{ flags(i) }}<small class="hide-sm"><br>{{ (i.ai_summary or i.description)[:140] }}{% if (i.ai_summary or i.description)|length > 140 %}…{% endif %}</small></td>
+    <td>{{ status(i.status) }}{% if i.assigned_team %}<br><small>{{ i.assigned_team }}</small>{% endif %}</td>
+    <td class="hide-sm">{{ i.vehicle.fleet_number if i.vehicle else '—' }} / {{ i.route.code if i.route else '—' }}<br><small>{{ i.transport_type|label }}</small></td>
+    <td><span title="{{ i.created_at|dt }}">{{ i.created_at|ago }}</span></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">No incidents match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{%- endmacro %}
+
+{% macro history(inc) -%}
+<ol class="timeline">
+  {% for h in inc.history %}
+  <li><strong>{% if h.from_status and h.from_status != h.to_status %}{{ h.from_status|label }} → {% endif %}{{ h.to_status|label }}</strong>
+    <small>· {{ h.created_at|dt }}{% if h.user %} · {{ h.user.full_name }}{% endif %}</small>
+    {% if h.note %}<div>{{ h.note }}</div>{% endif %}</li>
+  {% endfor %}
+</ol>
+{%- endmacro %}
+
+{% macro attachments(inc) -%}
+{% if inc.attachments %}
+<div class="grid g3">
+  {% for a in inc.attachments %}
+    {% if a.kind == 'image' %}<a href="/api/attachments/{{ a.id }}" target="_blank" rel="noopener"><img src="/api/attachments/{{ a.id }}" alt="Photo attached to report" style="width:100%;border-radius:10px;border:1px solid var(--border)"></a>
+    {% else %}<div><small>{{ a.original_filename }}</small><audio controls preload="none" src="/api/attachments/{{ a.id }}" style="width:100%"></audio></div>{% endif %}
+  {% endfor %}
+</div>
+{% else %}<p class="muted">No attachments.</p>{% endif %}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{%- endmacro %}

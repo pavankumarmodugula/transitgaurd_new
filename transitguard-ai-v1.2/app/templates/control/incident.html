@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ inc.reference }}{% endblock %}
+{% block content %}
+<div class="page-head"><div>
+  <p><a href="/control">← Live incidents</a></p>
+  <h1>{{ inc.reference }} · {{ inc.title }}</h1>
+  <p class="row">{{ m.sev(inc.severity) }} {{ m.status(inc.status) }} {{ m.flags(inc) }} <small>{{ inc.transport_type|label }} · reported {{ inc.created_at|dt }} ({{ inc.created_at|ago }}) via {{ inc.source }}</small></p>
+</div></div>
+{% if inc.is_simulation %}<div class="alert sim"><strong>SIMULATION</strong> — training data, not a real event. Do not dispatch real resources.</div>{% endif %}
+{% if inc.severity == 'critical' and inc.status not in ('resolved','closed') %}<div class="alert critical"><strong>Critical incident.</strong> Follow approved emergency procedures. Confirm emergency services have been called where life is at risk. This incident stays active until formally resolved.</div>{% endif %}
+
+<div class="cols-main">
+<div>
+  {{ m.ai_box(inc) }}
+  <div class="card" style="margin-top:1rem"><h2>Driver's report</h2>
+    <p style="white-space:pre-line">{{ inc.description }}</p>
+    <dl class="kv">
+      <dt>Driver</dt><dd>{{ inc.driver.user.full_name if inc.driver else '—' }}{% if inc.driver %} <small>({{ inc.driver.employee_number }})</small>{% endif %}</dd>
+      <dt>Vehicle</dt><dd>{{ inc.vehicle.fleet_number if inc.vehicle else '—' }} <small>{{ inc.vehicle.model if inc.vehicle else '' }}</small></dd>
+      <dt>Route</dt><dd>{{ (inc.route.code ~ ' ' ~ inc.route.name) if inc.route else '—' }}</dd>
+      <dt>Location</dt><dd>{{ inc.location_text or '—' }}{% if inc.latitude %}<br><a href="/control/map?focus={{ inc.id }}">{{ '%.5f'|format(inc.latitude) }}, {{ '%.5f'|format(inc.longitude) }} — show on map</a>{% endif %}</dd>
+      {% for k, v in inc.extracted.items() if k not in ('transport_type', 'location_mentioned') %}<dt>{{ k|label }}</dt><dd>{{ v if v is string or v is number else (v|join(', ') if v is iterable else v) }}</dd>{% endfor %}
+      <dt>Assigned</dt><dd>{{ inc.assigned_team or 'Unassigned' }}{% if inc.assigned_operator %} · {{ inc.assigned_operator.full_name }}{% endif %}</dd>
+      {% if inc.resolution_details %}<dt>Resolution</dt><dd>{{ inc.resolution_details }}</dd>{% endif %}
+    </dl></div>
+  {% if sos_log %}
+  <div class="card" data-live-refresh><h2>SOS alert log</h2>
+    <p class="muted">Stage {{ inc.sos_stage }}{% if inc.sos_next_check_at %} · widens at {{ inc.sos_next_check_at|dt('%H:%M:%S') }} if no colleague replies{% endif %}. Push and SMS show as <span class="dispatch-sim">simulated</span> until AWS SNS is enabled.</p>
+    {% if sos_log.responses %}<h3>Replies</h3><ul class="list">{% for r in sos_log.responses %}<li><strong>{{ r.user.full_name }}</strong> — {{ r.response|label }} <small>{{ r.created_at|dt('%H:%M:%S') }}</small>{% if r.note %} · {{ r.note }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+    <div class="table-wrap"><table><thead><tr><th>Time</th><th>Stage</th><th>To</th><th>Channel</th><th>Distance</th><th>Result</th></tr></thead><tbody>
+    {% for d in sos_log.dispatches %}<tr><td>{{ d.sent_at|dt('%H:%M:%S') }}</td><td>{{ d.stage }}</td><td>{{ d.recipient.full_name if d.recipient else '—' }} <small>({{ d.recipient_role }})</small></td><td>{{ d.channel }}</td><td>{{ '%s km'|format(d.distance_km) if d.distance_km is not none else '—' }}</td>
+      <td><span class="{{ {'sent':'dispatch-ok','simulated':'dispatch-sim','failed':'dispatch-fail'}.get(d.status,'dispatch-skip') }}">{{ d.status }}</span><br><small>{{ d.detail }}</small></td></tr>{% endfor %}
+    </tbody></table></div></div>
+  {% endif %}
+  <div class="card"><h2>Attachments</h2>{{ m.attachments(inc) }}</div>
+  {% if inc.storage_key %}<p class="hint">Incident record stored at <code>{{ inc.storage_key }}</code>.</p>{% endif %}
+  <div class="card"><h2>Timeline</h2>{{ m.history(inc) }}</div>
+  <div class="card"><h2>AI analysis log</h2>
+    <div class="table-wrap"><table><thead><tr><th>When</th><th>Source</th><th>Category</th><th>Severity</th><th>Conf.</th><th>Notes</th></tr></thead><tbody>
+    {% for a in inc.analyses %}<tr><td>{{ a.created_at|dt('%H:%M') }}</td><td>{{ a.provider }}{% if a.model %}<br><small>{{ a.model }}</small>{% endif %}</td><td>{{ a.category_code }}</td><td>{{ m.sev(a.severity) }}</td><td>{{ '%.0f%%'|format((a.confidence or 0) * 100) }}</td>
+      <td><small>{% if a.safety_floor_applied %}Safety floor applied. {% endif %}{% if a.error %}{{ a.error }}. {% endif %}{% if a.override_reason %}Override: {{ a.override_reason }}{% endif %}</small></td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div>
+
+<aside>
+  <div class="card"><h2>Assign team</h2>
+    <form method="post" action="/control/incidents/{{ inc.id }}/assign">{{ m.csrf() }}
+      <div class="field"><label for="team">Team</label><select id="team" name="team">{% for t in teams %}<option {{ 'selected' if (inc.assigned_team or (inc.category.team if inc.category else '')) == t }}>{{ t }}</option>{% endfor %}</select>
+        {% if inc.category %}<div class="hint">AI-suggested team: {{ inc.category.team }}</div>{% endif %}</div>
+      <div class="field"><label for="operator_id">Responsible operator</label><select id="operator_id" name="operator_id">{% for o in operators %}<option value="{{ o.id }}" {{ 'selected' if o.id == user.id }}>{{ o.full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="a-notes">Notes</label><input id="a-notes" name="notes" type="text" maxlength="500"></div>
+      <button class="btn block">Assign</button></form></div>
+
+  <div class="card"><h2>Update status</h2>
+    <form method="post" action="/control/incidents/{{ inc.id }}/status">{{ m.csrf() }}
+      <div class="field"><label for="status">New status</label><select id="status" name="status">{% for s in statuses if s != inc.status %}<option value="{{ s }}">{{ s|label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="s-note">Note to driver (optional)</label><input id="s-note" name="note" type="text" maxlength="1000"></div>
+      <div class="field"><label for="resolution">Resolution details (required to resolve/close)</label><textarea id="resolution" name="resolution_details" style="min-height:70px">{{ inc.resolution_details or '' }}</textarea></div>
+      <button class="btn ok block">Update status</button></form></div>
+
+  <div class="card"><h2>Send instruction to driver</h2>
+    <form method="post" action="/control/incidents/{{ inc.id }}/message">{{ m.csrf() }}
+      <div class="field"><label for="msg-title">Subject</label><input id="msg-title" name="title" type="text" value="Instruction" maxlength="200"></div>
+      <div class="field"><label for="msg-body">Message</label><textarea id="msg-body" name="body" required maxlength="2000" style="min-height:80px" placeholder="Authorised instructions only, per approved procedures."></textarea></div>
+      <button class="btn block">Send to driver</button></form></div>
+
+  <div class="card"><h2>Review / override AI</h2>
+    <form method="post" action="/control/incidents/{{ inc.id }}/override">{{ m.csrf() }}
+      <div class="field"><label for="o-cat">Category</label><select id="o-cat" name="category_code"><option value="">(keep)</option>{% for c in categories %}<option value="{{ c.code }}" {{ 'selected' if inc.category and inc.category.id == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="o-sev">Severity</label><select id="o-sev" name="severity"><option value="">(keep)</option>{% for s in severities %}<option value="{{ s }}" {{ 'selected' if inc.severity == s }}>{{ s|label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="o-reason">Reason (recorded in audit log)</label><input id="o-reason" name="reason" type="text" required maxlength="1000"></div>
+      <button class="btn warn block">Apply human override</button></form></div>
+</aside>
+</div>
+{% endblock %}

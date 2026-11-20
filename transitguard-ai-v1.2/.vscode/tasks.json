@@ -1,0 +1,21 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "TransitGuard: first-time setup",
+      "type": "shell",
+      "windows": {
+        "command": "if (!(Test-Path .venv)) { python -m venv .venv }; .\\.venv\\Scripts\\python -m pip install -r requirements.txt; if (!(Test-Path .env)) { Copy-Item .env.example .env; (Get-Content .env) -replace '^DATABASE_URL=.*','DATABASE_URL=sqlite:///./transitguard.db' | Set-Content .env }; .\\.venv\\Scripts\\python -m app.seed"
+      },
+      "command": "[ -d .venv ] || python3 -m venv .venv; .venv/bin/python -m pip install -r requirements.txt; [ -f .env ] || (cp .env.example .env && sed -i.bak 's|^DATABASE_URL=.*|DATABASE_URL=sqlite:///./transitguard.db|' .env); .venv/bin/python -m app.seed",
+      "problemMatcher": []
+    },
+    {
+      "label": "TransitGuard: prepare database",
+      "type": "shell",
+      "windows": { "command": ".\\.venv\\Scripts\\python -m app.seed" },
+      "command": ".venv/bin/python -m app.seed",
+      "problemMatcher": []
+    }
+  ]
+}

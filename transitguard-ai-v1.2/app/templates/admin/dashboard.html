@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Administrator{% endblock %}
+{% block content %}
+<h1>Administrator dashboard</h1>
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat low"><div class="n">{{ stats.users }}</div>Users ({{ stats.drivers }} drivers)</div>
+  <div class="stat low"><div class="n">{{ stats.vehicles }}</div>Vehicles</div>
+  <div class="stat low"><div class="n">{{ stats.routes }}</div>Routes</div>
+  <div class="stat high"><div class="n">{{ stats.active_incidents }}</div>Active incidents</div>
+  <div class="stat ok"><div class="n">{{ stats.sessions }}</div>Live sessions</div>
+</div>
+<div class="cols-main"><div>
+  {% if pending %}<div class="card"><h2>Driver registrations awaiting approval</h2>
+    <ul class="list">{% for u in pending %}<li class="row between"><span><strong>{{ u.full_name }}</strong> · {{ u.email }} · {{ u.driver.employee_number if u.driver }} ({{ u.driver.transport_type if u.driver }})<br><small>Registered {{ u.created_at|ago }}</small></span>
+      <form method="post" action="/admin/users/{{ u.id }}">{{ m.csrf() }}<input type="hidden" name="action" value="activate"><button class="btn ok small">Approve</button></form></li>{% endfor %}</ul></div>{% endif %}
+  <div class="card"><div class="row between"><h2>Recent system activity</h2><a href="/admin/audit">Full audit log</a></div>
+    <div class="table-wrap"><table><thead><tr><th>When</th><th>User</th><th>Action</th><th>Entity</th></tr></thead><tbody>
+    {% for a in recent %}<tr><td>{{ a.created_at|dt('%d %b %H:%M') }}</td><td>{{ a.user.email if a.user else 'system' }}</td><td><code>{{ a.action }}</code></td><td>{{ a.entity or '' }} {{ a.entity_id or '' }}</td></tr>{% endfor %}
+    </tbody></table></div></div>
+</div><aside>
+  <div class="card"><h2>System status</h2><dl class="kv">
+    <dt>AI</dt><dd>{{ system.ai_model }} <small>({{ system.ai_provider }})</small>{% if system.ai_provider == 'rules' %}<br><small>Set ANTHROPIC_API_KEY (Claude Haiku 5.5), OPENAI_API_KEY or GEMINI_API_KEY.</small>{% endif %}<br><a href="/admin/ai-usage">Usage & cost →</a></dd>
+    <dt>Storage</dt><dd>{{ system.storage_backend }}<br><small>{{ system.storage_where }}</small>
+      <form method="post" action="/admin/storage/test" style="margin-top:.3rem">{{ m.csrf() }}<button class="btn secondary small">Test storage &amp; archive now</button></form></dd>
+    <dt>SOS alerts</dt><dd>SNS {{ 'enabled (' ~ system.sns_region ~ ')' if system.sns_enabled else 'off — push/SMS simulated' }}<br><small>Radii {{ system.sos_radius_km }} km · widen after {{ system.sos_reply_wait_seconds }} s</small></dd>
+    <dt>Weather API</dt><dd>{% if system.weather.ok %}OK{% elif system.weather.ok is none %}Not polled yet{% else %}Unavailable{% endif %}<br><small>{{ system.weather.last_error or system.weather.last_success or '' }}</small></dd>
+    <dt>Live clients</dt><dd>{{ system.websocket_clients }}</dd></dl></div>
+  <div class="card"><h2>Last 7 days</h2><dl class="kv"><dt>Incidents</dt><dd>{{ summary.total }}</dd><dt>SOS</dt><dd>{{ summary.sos }}</dd><dt>AI overrides</dt><dd>{{ summary.ai_overrides }}</dd></dl>
+    <a href="/control/analytics">Analytics →</a></div>
+</aside></div>
+{% endblock %}

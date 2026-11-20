@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}{{ meta.title }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>{{ meta.title }}</h1>
+<p class="muted">{{ meta.intro }}</p>
+{% if kind == 'passenger' %}<div class="alert critical">Medical emergency, violence or someone in danger? <strong>Call 999</strong> or use <a href="/driver/sos">SOS</a>.</div>{% endif %}
+{% if not shift %}<div class="alert warn">You have no active shift — <a href="/driver/shift">start one</a> so your vehicle and route are included.</div>{% endif %}
+
+<form method="post" action="/driver/report" enctype="multipart/form-data" class="card" data-geo data-outbox id="report-form" data-transport="{{ tt }}">{{ m.csrf() }}
+  <input type="hidden" name="kind" value="{{ kind }}"><input type="hidden" name="source" value="text" id="source">
+  <input type="hidden" name="latitude"><input type="hidden" name="longitude">
+  <div class="field"><label for="description">What happened?</label>
+    <textarea id="description" name="description" maxlength="4000" placeholder="{{ 'e.g. Brakes feel spongy, warning light on dashboard' if kind == 'vehicle' else ('e.g. Passenger has fallen on the lower deck and hurt their arm' if kind == 'passenger' else 'e.g. There is an accident blocking the road near the next junction') }}">{{ prefill or '' }}</textarea>
+    <div class="hint">Plain words are fine. AI will suggest a category and urgency; the control room checks it.</div></div>
+
+  <div class="field"><label for="category_code">Category {{ '(optional — AI will suggest one)' if kind == 'general' else '' }}</label>
+    <select id="category_code" name="category_code" {{ 'required' if kind != 'general' }}>
+      <option value="">{{ 'Let AI decide' if kind == 'general' else 'Choose…' }}</option>
+      {% for c in categories %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}
+    </select></div>
+
+  <div class="field"><label for="files">Photos or audio (optional)</label>
+    <input id="files" name="files" type="file" accept="image/jpeg,image/png,image/webp,audio/*" capture="environment" multiple>
+    <div class="hint">Up to 5 files, 10 MB each. Stored encrypted.</div></div>
+
+  <div class="field"><label for="location_text">Location description (optional)</label>
+    <input id="location_text" name="location_text" type="text" maxlength="300" placeholder="e.g. Wilmslow Road southbound near Platt Lane"></div>
+  <p class="hint" data-geo-status>{% if user.location_consent %}Your location will be attached if your browser allows it.{% else %}Location sharing is off — <a href="/account">enable</a> to attach GPS.{% endif %}</p>
+
+  <div class="field" style="display:flex;gap:.5rem;align-items:center"><button class="btn secondary small" type="button" id="preview-btn">Preview AI assessment</button><span class="hint">Optional — see how it will be classified before sending.</span></div>
+  <div id="preview" class="hidden field"></div>
+
+  <label class="check field"><input type="checkbox" name="stopped_ack" value="1" required> My vehicle is safely stopped (or I am using an approved hands-free system)</label>
+  <label class="check field"><input type="checkbox" name="is_simulation" value="1"> Training / simulation report</label>
+  <button class="btn block" type="submit">Send to control room</button>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/report.js"></script>{% endblock %}

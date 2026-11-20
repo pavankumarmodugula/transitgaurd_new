@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}My reports{% endblock %}
+{% block content %}
+<div class="page-head"><h1>My reports</h1>
+<form method="get" class="row"><label for="status" class="sr-only">Status</label><select id="status" name="status" data-autosubmit style="min-width:180px">
+  <option value="">All statuses</option>{% for s in ['open','acknowledged','assigned','in_progress','resolved','closed'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|label }}</option>{% endfor %}</select></form></div>
+<div class="card">{{ m.incident_rows(incidents, '/driver/incidents/') }}</div>
+<div class="card"><h2>Shift history</h2>
+<div class="table-wrap"><table><thead><tr><th>Started</th><th>Ended</th><th>Vehicle</th><th>Route</th></tr></thead><tbody>
+{% for s in shifts %}<tr><td>{{ s.started_at|dt }}</td><td>{{ s.ended_at|dt if s.ended_at else 'Active' }}</td><td>{{ s.vehicle.fleet_number }}</td><td>{{ s.route.code }} {{ s.route.name }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No shifts.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ p.title }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<p><a href="/driver/procedures">← All procedures</a></p>
+<h1>{{ p.title }}</h1>
+<p class="muted">Applies to: {{ p.transport_type|label }} · Version {{ p.version }}{% if p.approved_by %} · {{ p.approved_by }}{% endif %} · Updated {{ p.updated_at|dt('%d %b %Y') }}</p>
+<div class="alert critical">If anyone's life is at risk, call <strong>999</strong> and press <a href="/driver/sos">SOS</a>.</div>
+<div class="card"><div style="white-space:pre-line;font-size:1.05rem;line-height:1.6">{{ p.body }}</div></div>
+<button class="btn secondary" type="button" data-speak="{{ p.title }}. {{ p.body }}">🔊 Read aloud</button>
+{% endblock %}

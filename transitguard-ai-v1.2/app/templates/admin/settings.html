@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>System settings</h1>
+<div class="grid g2">
+<form method="post" action="/admin/settings/notifications" class="card">{{ m.csrf() }}
+  <h2>Notifications</h2>
+  <p class="hint">In-app and live (WebSocket) alerts are always on. Email requires SMTP settings in the server environment.</p>
+  <label class="check field"><input type="checkbox" name="email_enabled" value="1" {{ 'checked' if s.notifications.email_enabled }}> Email control-room staff about new incidents</label>
+  <div class="field"><label>Email for severities</label><div class="row">{% for sv in severities %}<label class="check"><input type="checkbox" name="sev_{{ sv }}" value="1" {{ 'checked' if sv in s.notifications.email_on_severities }}> {{ sv }}</label>{% endfor %}</div></div>
+  <div class="field"><label>Extra email recipients (comma-separated)</label><input name="extra_email_recipients" type="text" value="{{ s.notifications.extra_email_recipients|join(', ') }}"></div>
+  <label class="check field"><input type="checkbox" name="notify_drivers_weather" value="1" {{ 'checked' if s.notifications.notify_drivers_weather }}> Send weather alerts to drivers on affected routes</label>
+  <div class="field"><label>Minimum weather severity to notify</label><select name="weather_min_severity">{% for sv in severities %}<option value="{{ sv }}" {{ 'selected' if s.notifications.weather_min_severity == sv }}>{{ sv }}</option>{% endfor %}</select></div>
+  <button class="btn">Save notification settings</button>
+</form>
+<form method="post" action="/admin/settings/lists" class="card">{{ m.csrf() }}
+  <h2>Operations</h2>
+  <div class="field"><label>Operational teams (one per line)</label><textarea name="teams" style="min-height:160px">{{ s.teams['items']|join('\n') }}</textarea></div>
+  <div class="field"><label>Emergency contacts (name | number | note)</label><textarea name="contacts" style="min-height:120px">{% for c in s.emergency_contacts['items'] %}{{ c.name }} | {{ c.number }} | {{ c.note }}
+{% endfor %}</textarea></div>
+  <label class="check field"><input type="checkbox" name="simulation_enabled" value="1" {{ 'checked' if s.simulation.enabled }}> Allow simulation mode</label>
+  <label class="check field"><input type="checkbox" name="assistant_enabled" value="1" {{ 'checked' if s.assistant.enabled }}> Enable the driver AI assistant</label>
+  <h3>Data retention (days, UK GDPR)</h3>
+  <div class="grid g2">{% for k, v in s.retention.items() %}<div class="field"><label>{{ k|label }}</label><input type="number" min="1" name="{{ k }}" value="{{ v }}"></div>{% endfor %}</div>
+  <button class="btn">Save</button>
+</form></div>
+{% endblock %}

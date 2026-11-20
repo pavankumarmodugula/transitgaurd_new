@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en-GB" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="theme-color" content="#0b3d91">
+  <title>{% block title %}{{ app_name }}{% endblock %} · {{ app_name }}</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/static/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/static/icons/icon-192.png">
+  <link rel="stylesheet" href="/static/css/app.css">
+  <script src="/static/js/theme.js"></script>
+  {% block head %}{% endblock %}
+</head>
+<body data-role="{{ user.role if user else '' }}" data-path="{{ path }}" data-share-location="{{ '1' if share_location else '0' }}" data-ping-seconds="{{ ping_seconds }}">
+<div class="offline-banner" role="status">You are offline. Reports will be saved on this device and sent when the connection returns. For emergencies call 999.</div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="logo" href="/" aria-label="{{ app_name }} home">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#fff" d="M16 2 4 7v8c0 7.5 5.1 13.6 12 15 6.9-1.4 12-7.5 12-15V7L16 2z"/><path fill="#0b3d91" d="M10 12h12v2H17v9h-2v-9h-5z"/></svg>
+      <span>TransitGuard <span class="hide-sm">AI</span></span>
+    </a>
+    <span class="spacer"></span>
+    {% if user %}
+      <span class="conn hide-sm" id="conn" title="Live updates connection">Live</span>
+      <a class="icon-btn" href="/notifications" aria-label="Notifications ({{ unread_count }} unread)">🔔{% if unread_count %}<span class="badge-count" id="unread-count">{{ unread_count }}</span>{% else %}<span class="badge-count hidden" id="unread-count">0</span>{% endif %}</a>
+    {% endif %}
+    <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle dark / light theme">🌓</button>
+    {% if user %}
+      <a class="icon-btn hide-sm" href="/account" title="{{ user.full_name }}">👤</a>
+      <form method="post" action="/logout" class="inline">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button class="icon-btn" type="submit" aria-label="Sign out">↩<span class="hide-sm">Sign out</span></button>
+      </form>
+    {% endif %}
+  </div>
+</header>
+{% if user %}
+<nav class="nav" aria-label="Main">
+  <div class="nav-inner">
+  {% if user.role == 'driver' %}
+    {% set links = [('/driver','Home'),('/driver/sos','SOS'),('/driver/assistant','AI assistant'),('/driver/report','Report'),('/driver/voice','Voice report'),('/driver/report/vehicle','Vehicle fault'),('/driver/report/passenger','Passenger safety'),('/driver/weather','Weather'),('/driver/procedures','Procedures'),('/driver/incidents','My reports'),('/driver/shift','Shift'),('/notifications','Notifications')] %}
+  {% elif user.role == 'control' %}
+    {% set links = [('/control','Live incidents'),('/control/map','Map'),('/control/broadcast','Message drivers'),('/driver/procedures','Procedures'),('/control/analytics','Analytics'),('/notifications','Notifications')] %}
+  {% else %}
+    {% set links = [('/admin','Admin'),('/admin/users','Users'),('/admin/vehicles','Vehicles'),('/admin/routes','Routes'),('/admin/categories','Categories'),('/admin/procedures','Procedures'),('/admin/ai-usage','AI usage'),('/admin/settings','Settings'),('/admin/audit','Audit log'),('/admin/reports','Reports'),('/control','Control room'),('/control/map','Map'),('/control/analytics','Analytics')] %}
+  {% endif %}
+  {% for href, text in links %}
+    <a href="{{ href }}" class="{{ 'active' if path == href or (href not in ('/driver','/control','/admin','/driver/report') and path.startswith(href)) else '' }}">{{ text }}</a>
+  {% endfor %}
+  </div>
+</nav>
+{% endif %}
+<main class="{% block main_class %}{% endblock %}">
+  {% if flash %}<div class="alert {{ 'error' if flash.kind == 'error' else 'success' }}" role="status">{{ flash.message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="foot">
+  {{ app_name }} pilot <strong>v{{ app_version }}</strong> · AI output is advisory and unverified · Never a substitute for emergency services or approved operator procedures ·
+  <a href="/privacy">Privacy</a>
+</footer>
+<div id="toasts" aria-live="polite"></div>
+<div class="critical-overlay sos-colleague" id="sos-overlay" role="alertdialog" aria-modal="true" aria-labelledby="so-title">
+  <div class="box">
+    <h2 id="so-title">SOS — colleague needs help</h2>
+    <p id="so-body"></p>
+    <p><strong>Only respond once you are safely stopped.</strong></p>
+    <p><a class="btn" id="so-open" href="#">View &amp; respond</a> <button class="btn secondary" id="so-dismiss" type="button">Dismiss</button></p>
+  </div>
+</div>
+<div class="critical-overlay" id="critical-overlay" role="alertdialog" aria-modal="true" aria-labelledby="co-title">
+  <div class="box">
+    <h2 id="co-title">CRITICAL ALERT</h2>
+    <p id="co-body"></p>
+    <p><a class="btn" id="co-open" href="#">Open incident</a> <button class="btn secondary" id="co-dismiss" type="button">Acknowledge</button></p>
+  </div>
+</div>
+<script src="/static/js/app.js"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

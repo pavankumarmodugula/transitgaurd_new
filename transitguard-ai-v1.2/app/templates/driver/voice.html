@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Voice report{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Voice report</h1>
+<div class="alert warn"><strong>Only use voice reporting when your vehicle is stopped</strong> in a safe place, or through an operator-approved hands-free system. Never interact with your phone while moving.</div>
+
+<div class="card" id="voice-app" data-transport="{{ tt }}">
+  <label class="check field"><input type="checkbox" id="stopped"> I confirm my vehicle is safely stopped</label>
+  <p class="hint hidden" id="moving-warning" style="color:var(--critical);font-weight:700">Your device appears to be moving. Voice reporting is paused until you are stopped.</p>
+
+  <button class="mic" id="mic" type="button" disabled aria-label="Start recording">🎙️</button>
+  <p class="muted" style="text-align:center" id="mic-status">Confirm you are stopped, then tap the microphone and describe the incident.</p>
+  <p class="hint" style="text-align:center">Example: “I am driving bus 42 and there is a vehicle accident blocking the road near the next junction.”</p>
+
+  <div class="field"><label for="transcript">What you said (edit if needed)</label>
+    <textarea id="transcript" class="transcript" maxlength="4000" placeholder="Your words will appear here. You can also type."></textarea></div>
+  <button class="btn secondary block" id="analyze" type="button">Prepare report</button>
+</div>
+
+<form method="post" action="/driver/report" enctype="multipart/form-data" class="card hidden" id="confirm-form" data-geo data-outbox>{{ m.csrf() }}
+  <h2>Check and confirm</h2>
+  <input type="hidden" name="kind" value="general"><input type="hidden" name="source" value="voice">
+  <input type="hidden" name="latitude"><input type="hidden" name="longitude"><input type="hidden" name="stopped_ack" value="1">
+  <input type="hidden" name="description" id="final-description">
+  <div id="analysis"></div>
+  <div class="field"><label for="v-category">Category</label>
+    <select id="v-category" name="category_code">{% for c in categories %}<option value="{{ c.code }}">{{ c.name }}</option>{% endfor %}</select></div>
+  <input type="file" name="files" id="audio-file" class="hidden">
+  <p class="hint" id="audio-note"></p>
+  <label class="check field"><input type="checkbox" name="is_simulation" value="1"> Training / simulation report</label>
+  <div class="row"><button class="btn" type="submit">Confirm & send</button> <button class="btn secondary" type="button" id="speak">🔊 Read back</button> <button class="btn secondary" type="button" id="restart">Start again</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/js/voice.js"></script>{% endblock %}

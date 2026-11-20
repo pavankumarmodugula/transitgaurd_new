@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}SOS alert {{ inc.reference }}{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="alert {{ 'success' if inc.status in ('cancelled','resolved','closed') else 'critical' }}" role="alert">
+  <h1>{% if inc.status == 'cancelled' %}SOS cancelled — driver is safe{% else %}SOS — a colleague needs help{% endif %}</h1>
+  {% if inc.is_simulation %}<p><span class="badge b-sim">Simulation</span></p>{% endif %}
+  <p><strong>{{ inc.driver.user.full_name if inc.driver else 'A driver' }}</strong>{% if inc.vehicle %} on {{ inc.vehicle.fleet_number }}{% endif %} · {{ inc.category.name if inc.category else 'Emergency' }} · {{ inc.created_at|dt('%H:%M') }}{% if dispatch.distance_km is not none %} · about <strong>{{ dispatch.distance_km }} km</strong> from you{% endif %}</p>
+  {% if inc.latitude and inc.status not in ('cancelled','resolved','closed') %}<p><a class="btn secondary" href="https://www.openstreetmap.org/?mlat={{ inc.latitude }}&mlon={{ inc.longitude }}#map=17/{{ inc.latitude }}/{{ inc.longitude }}" target="_blank" rel="noopener">📍 Open location in map</a></p>{% endif %}
+</div>
+<div class="alert warn"><strong>Do not read or tap while driving.</strong> Only respond when safely stopped. Never leave your own vehicle or passengers unsafe, and follow control's instructions — the control room is already handling this alert.</div>
+{% if mine %}<div class="alert info">You responded: <strong>{{ mine.response|label }}</strong> at {{ mine.created_at|dt('%H:%M') }}.</div>{% endif %}
+{% if inc.status not in ('cancelled','resolved','closed') %}
+<form method="post" action="/driver/sos-alerts/{{ inc.id }}" class="card">{{ m.csrf() }}
+  <label class="check field"><input type="checkbox" name="stopped_ack" value="1" required> I am safely stopped</label>
+  <div class="field"><label for="note">Note (optional)</label><input id="note" name="note" type="text" maxlength="500" placeholder="e.g. 3 minutes away, at the depot"></div>
+  <div class="row"><button class="btn ok" name="response" value="on_my_way">🚶 I'm on my way</button><button class="btn secondary" name="response" value="cannot_help">Can't help</button></div>
+</form>
+{% endif %}
+{% endblock %}

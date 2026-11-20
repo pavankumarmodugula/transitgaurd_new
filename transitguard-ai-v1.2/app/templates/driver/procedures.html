@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Approved procedures{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>📘 Approved procedures</h1>
+<p class="muted">The AI assistant answers procedural questions only from these operator-approved procedures.</p>
+<form method="get" class="row field"><label for="q" class="sr-only">Search</label><input id="q" name="q" type="text" value="{{ q }}" placeholder="Search e.g. brakes, passenger ill, flooding" style="flex:1"><button class="btn">Search</button></form>
+<div class="card"><ul class="list">
+{% for p in procedures %}<li><a href="/driver/procedures/{{ p.id }}"><strong>{{ p.title }}</strong></a> <small class="muted">· {{ p.transport_type|label }} · v{{ p.version }}</small></li>
+{% else %}<li class="muted">No matching procedures. Ask the control room.</li>{% endfor %}
+</ul></div>
+{% endblock %}

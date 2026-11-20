@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Incident analytics</h1>
+<form method="get" class="row"><select name="days" data-autosubmit>{% for d in [7,30,90,365] %}<option value="{{ d }}" {{ 'selected' if days == d }}>Last {{ d }} days</option>{% endfor %}</select>
+<select name="include_sim" data-autosubmit><option value="1" {{ 'selected' if include_sim == '1' }}>Include simulation</option><option value="0" {{ 'selected' if include_sim == '0' }}>Real incidents only</option></select></form></div>
+<div class="grid g4" style="margin-bottom:1rem">
+  <div class="stat low"><div class="n">{{ s.total }}</div>Incidents</div>
+  <div class="stat high"><div class="n">{{ s.active }}</div>Still active</div>
+  <div class="stat critical"><div class="n">{{ s.sos }}</div>SOS alerts</div>
+  <div class="stat ok"><div class="n">{{ s.mean_resolution_minutes if s.mean_resolution_minutes is not none else '—' }}</div>Mean minutes to resolve</div>
+  <div class="stat medium"><div class="n">{{ s.override_rate }}%</div>AI overridden by humans ({{ s.ai_overrides }})</div>
+</div>
+{% macro bars(data, cls='') %}{% set mx = (data.values()|list|max) if data else 1 %}{% for k, v in data.items() %}
+<div class="bar"><span>{{ k|label }}</span><div class="track"><div class="fill {{ cls or k }}" style="width:{{ (v / (mx or 1) * 100)|round(1) }}%"></div></div><strong>{{ v }}</strong></div>{% else %}<p class="muted">No data.</p>{% endfor %}{% endmacro %}
+<div class="grid g2">
+  <div class="card"><h2>By severity</h2>{{ bars(s.by_severity) }}</div>
+  <div class="card"><h2>By status</h2>{{ bars(s.by_status, 'low') }}</div>
+  <div class="card"><h2>Top categories</h2>{{ bars(s.by_category, 'low') }}</div>
+  <div class="card"><h2>By route</h2>{{ bars(s.by_route, 'low') }}</div>
+  <div class="card"><h2>Bus vs train</h2>{{ bars(s.by_transport, 'low') }}</div>
+  <div class="card"><h2>AI analysis source</h2>{{ bars(s.ai_providers, 'low') }}</div>
+</div>
+<div class="card"><h2>Incidents per day</h2>{% set mx = (s.per_day.values()|list|max) or 1 %}
+  <div class="spark" role="img" aria-label="Incidents per day chart">{% for d, v in s.per_day.items() %}<div style="height:{{ (v / mx * 100)|round(1) }}%" title="{{ d }}: {{ v }}"></div>{% endfor %}</div>
+  <div class="row between"><small>{{ s.per_day|list|first }}</small><small>{{ s.per_day|list|last }}</small></div></div>
+{% endblock %}

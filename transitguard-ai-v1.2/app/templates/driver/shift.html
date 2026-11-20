@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Shift{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Shift details</h1>
+{% if shift %}
+<div class="alert info">You are on shift: <strong>{{ shift.vehicle.fleet_number }}</strong> on route <strong>{{ shift.route.code }}</strong> since {{ shift.started_at|dt('%H:%M') }}.
+  <form method="post" action="/driver/shift/end" style="margin-top:.5rem" data-confirm="End your current shift?">{{ m.csrf() }}<button class="btn secondary small">End shift</button></form></div>
+{% else %}
+<div class="card">
+  <form method="get" action="/driver/shift" class="field">
+    <label>Transport type</label>
+    <div class="choice-grid">
+      <label class="choice neutral"><input type="radio" name="transport_type" value="bus" {{ 'checked' if tt == 'bus' }} data-autosubmit><span>🚌 Bus</span></label>
+      <label class="choice neutral"><input type="radio" name="transport_type" value="train" {{ 'checked' if tt == 'train' }} data-autosubmit><span>🚆 Train</span></label>
+    </div>
+    <noscript><button class="btn secondary small" type="submit">Change</button></noscript>
+  </form>
+  <form method="post" action="/driver/shift">{{ m.csrf() }}
+    <input type="hidden" name="transport_type" value="{{ tt }}">
+    <div class="field"><label for="vehicle_id">{{ 'Unit / train number' if tt == 'train' else 'Bus fleet number' }}</label>
+      <select id="vehicle_id" name="vehicle_id" required>{% for v in vehicles %}<option value="{{ v.id }}">{{ v.fleet_number }} — {{ v.model or '' }} {{ v.registration or '' }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="route_id">Route</label>
+      <select id="route_id" name="route_id" required>{% for r in routes %}<option value="{{ r.id }}">{{ r.code }} — {{ r.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="shift_reference">{{ 'Headcode / diagram' if tt == 'train' else 'Duty / running number' }} (optional)</label><input id="shift_reference" name="shift_reference" type="text" maxlength="60"></div>
+    <div class="field"><label for="notes">Notes (optional)</label><textarea id="notes" name="notes" maxlength="1000" style="min-height:70px"></textarea></div>
+    <button class="btn block" type="submit">Start shift</button>
+  </form>
+</div>
+{% endif %}
+<div class="card"><h2>Shift history</h2>
+<div class="table-wrap"><table><thead><tr><th>Started</th><th>Ended</th><th>Vehicle</th><th>Route</th><th>Ref</th></tr></thead><tbody>
+{% for s in history %}<tr><td>{{ s.started_at|dt }}</td><td>{{ s.ended_at|dt if s.ended_at else 'Active' }}</td><td>{{ s.vehicle.fleet_number }}</td><td>{{ s.route.code }}</td><td>{{ s.shift_reference or '' }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">No shifts yet.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

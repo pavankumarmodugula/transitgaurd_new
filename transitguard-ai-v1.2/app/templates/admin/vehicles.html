@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Vehicles{% endblock %}
+{% block content %}
+<h1>Vehicles</h1>
+<div class="cols-main"><div class="card table-wrap"><table><thead><tr><th>Fleet no.</th><th>Type</th><th>Model</th><th>Reg.</th><th>Depot</th><th>Status</th><th></th></tr></thead><tbody>
+{% for v in vehicles %}<tr><td><strong>{{ v.fleet_number }}</strong></td><td>{{ v.transport_type }}</td><td>{{ v.model or '' }}</td><td>{{ v.registration or '' }}</td><td>{{ v.depot or '' }}</td>
+<td>{{ 'Active' if v.is_active else 'Inactive' }}</td><td><a href="/admin/vehicles?edit={{ v.id }}">Edit</a></td></tr>{% endfor %}</tbody></table></div>
+<div class="card"><h2>{{ 'Edit ' ~ editing.fleet_number if editing else 'Add vehicle' }}</h2>
+<form method="post" action="/admin/vehicles">{{ m.csrf() }}<input type="hidden" name="vid" value="{{ editing.id if editing else '' }}">
+  <div class="field"><label>Fleet / unit number</label><input name="fleet_number" type="text" required value="{{ editing.fleet_number if editing else '' }}"></div>
+  <div class="field"><label>Type</label><select name="transport_type">{% for t in ['bus','train'] %}<option value="{{ t }}" {{ 'selected' if editing and editing.transport_type == t }}>{{ t|label }}</option>{% endfor %}</select></div>
+  <div class="field"><label>Model</label><input name="model" type="text" value="{{ editing.model or '' if editing else '' }}"></div>
+  <div class="field"><label>Registration</label><input name="registration" type="text" value="{{ editing.registration or '' if editing else '' }}"></div>
+  <div class="field"><label>Depot</label><input name="depot" type="text" value="{{ editing.depot or '' if editing else '' }}"></div>
+  <label class="check field"><input type="checkbox" name="is_active" value="1" {{ 'checked' if not editing or editing.is_active }}> Active</label>
+  <button class="btn block">Save</button>{% if editing %} <a href="/admin/vehicles">Cancel</a>{% endif %}</form></div></div>
+{% endblock %}

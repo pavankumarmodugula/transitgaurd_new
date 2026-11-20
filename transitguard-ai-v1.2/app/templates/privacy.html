@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Privacy notice{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="card">
+<h1>Privacy notice (UK GDPR)</h1>
+<p><strong>Controller:</strong> your transport operator. This pilot processes personal data to keep drivers and passengers safe and to manage operational incidents (lawful basis: legitimate interests and, for health data in incident reports, substantial public interest / vital interests).</p>
+<h2>What we process</h2>
+<ul>
+  <li>Account details: name, work email, employee number, depot, optional phone.</li>
+  <li>Shift details: vehicle, route, start and end times.</li>
+  <li>Incident reports: text, voice recordings, photos, AI analysis results, status history.</li>
+  <li>Location: <strong>only if you turn on location sharing</strong> in your account, and only attached to reports you submit. We do not track you continuously.</li>
+  <li>Security logs: sign-ins, actions taken and IP address (audit trail).</li>
+</ul>
+<h2>How it is protected</h2>
+<ul>
+  <li>Passwords are hashed (bcrypt). Sessions expire and can be revoked.</li>
+  <li>Photos and recordings are encrypted at rest and are only viewable by you and authorised control-room staff.</li>
+  <li>All traffic must be served over HTTPS (TLS) in production.</li>
+  <li>If an AI provider is enabled, report text/images are sent to it for analysis under a data-processing agreement; no data is used to train models where the provider allows opting out.</li>
+</ul>
+<h2>Retention & your rights</h2>
+<p>Retention periods are set by the administrator (defaults: incidents 7 years, attachments 1 year, location 1 year). You can download your data from <a href="/account">your account</a> and contact your data-protection officer to request correction or erasure.</p>
+</div>
+{% endblock %}

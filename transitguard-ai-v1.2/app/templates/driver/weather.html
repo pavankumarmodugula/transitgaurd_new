@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Weather{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Weather monitoring</h1>
+<p class="muted">Forecast data from Open-Meteo, checked against transport thresholds. <span class="badge b-forecast">Forecast</span> warnings are predictions; <span class="badge b-verified">Verified</span> items are hazards reported by drivers.</p></div></div>
+{% if not shift %}<div class="alert info">Start a <a href="/driver/shift">shift</a> to see conditions along your route.</div>{% endif %}
+{% if error %}<div class="alert error">{{ error }}</div>{% endif %}
+
+{% if route_wx %}
+<h2>Route {{ shift.route.code }} — {{ shift.route.name }}</h2>
+<div class="grid g3">
+{% for p in route_wx.points %}{% set c = p.current %}
+  <div class="card">
+    <div class="row between"><strong>{{ p.name }}</strong><small>{{ c.time[11:16] if c.time else '' }}</small></div>
+    <div class="wx"><span class="temp">{{ '%.0f'|format(c.temperature_c) if c.temperature_c is not none else '–' }}°C</span><div>{{ c.description }}<br><small>Feels {{ '%.0f'|format(c.feels_like_c) if c.feels_like_c is not none else '–' }}°C</small></div></div>
+    <dl class="kv" style="margin-top:.5rem"><dt>Wind</dt><dd>{{ c.wind_kmh }} km/h (gusts {{ c.gusts_kmh }})</dd>
+      <dt>Precipitation</dt><dd>{{ c.precipitation_mm }} mm</dd><dt>Visibility</dt><dd>{{ ((c.visibility_m or 0) / 1000)|round(1) }} km</dd></dl>
+  </div>
+{% endfor %}
+</div>
+<div class="card"><h2>Next 12 hours — derived warnings</h2>
+{% for w in route_wx.warnings %}
+  <div class="alert {{ 'critical' if w.severity in ('high','critical') else 'warn' }}"><span class="badge b-forecast">Forecast</span> {{ m.sev(w.severity) }} <strong>{{ w.title }}</strong> — {{ w.details }}<br><small>{{ w.valid_from[11:16] }}–{{ w.valid_to[11:16] }}</small></div>
+{% else %}<p class="muted">No transport-relevant thresholds exceeded in the forecast window.</p>{% endfor %}</div>
+{% endif %}
+
+<div class="grid g2">
+<div class="card"><h2>Active weather alerts {% if shift %}for {{ shift.route.code }}{% endif %}</h2>
+{% for a in alerts %}
+  <div class="alert {{ 'critical' if a.severity in ('high','critical') else 'warn' }}">
+    <span class="badge b-forecast">Forecast</span> {% if a.is_simulation %}<span class="badge b-sim">Simulation</span>{% endif %} {{ m.sev(a.severity) }}
+    <strong>{{ a.title }}</strong><p style="margin:.3rem 0 0">{{ a.message }}</p><small>Valid {{ a.valid_from|dt('%a %H:%M') }} – {{ a.valid_to|dt('%a %H:%M') }} · Source: {{ a.source }}</small></div>
+{% else %}<p class="muted">No active alerts.</p>{% endfor %}</div>
+<div class="card"><h2>Verified hazards reported by drivers</h2>
+<ul class="list">{% for i in verified %}<li><span class="badge b-verified">Driver report</span> {{ m.sev(i.severity) }} <strong>{{ i.title }}</strong> {{ m.flags(i) }}<br><small>{{ i.ai_summary }}</small><br><small>{{ i.created_at|ago }}</small></li>
+{% else %}<li class="muted">No driver-reported weather hazards.</li>{% endfor %}</ul>
+<a class="btn secondary" href="/driver/report">Report a weather hazard</a></div>
+</div>
+{% endblock %}

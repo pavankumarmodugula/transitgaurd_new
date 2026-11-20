@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Message drivers{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<h1>Send instructions & notifications</h1>
+<p class="muted">Messages appear instantly in the driver's app (live alert + notification list). Only send authorised instructions in line with approved procedures.</p>
+<form method="post" action="/control/broadcast" class="card">{{ m.csrf() }}
+  <div class="grid g2">
+    <div class="field"><label for="driver_user_id">Recipient</label><select id="driver_user_id" name="driver_user_id"><option value="">All matching drivers on shift</option>
+      {% for s in shifts %}<option value="{{ s.driver.user_id }}">{{ s.driver.user.full_name }} — {{ s.vehicle.fleet_number }} / {{ s.route.code }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="route_id">Route filter</label><select id="route_id" name="route_id"><option value="">Any route</option>{% for r in routes %}<option value="{{ r.id }}">{{ r.code }} — {{ r.name }}</option>{% endfor %}</select></div>
+    <div class="field"><label for="transport_type">Transport</label><select id="transport_type" name="transport_type"><option value="">Bus & train</option><option value="bus">Bus</option><option value="train">Train</option></select></div>
+    <div class="field"><label for="severity">Priority</label><select id="severity" name="severity">{% for s in severities %}<option value="{{ s }}" {{ 'selected' if s == 'medium' }}>{{ s|label }}</option>{% endfor %}</select></div>
+  </div>
+  <div class="field"><label for="title">Subject</label><input id="title" name="title" type="text" required maxlength="200" placeholder="e.g. Diversion on route 42"></div>
+  <div class="field"><label for="body">Message</label><textarea id="body" name="body" required maxlength="2000"></textarea></div>
+  <button class="btn block">Send</button>
+</form>
+<p class="muted">{{ shifts|length }} driver(s) currently on shift.</p>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}AI assistant{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>🤖 AI assistant</h1>
+  <p class="muted">Ask anything — your shift, route weather, report status, or what to do. Procedural answers come only from <a href="/driver/procedures">approved procedures</a>.
+  {% if ai_mode %}<span class="badge b-ai">AI: {{ model }}</span>{% else %}<span class="badge sev-medium" title="Add an AI API key for full answers">Offline mode</span>{% endif %}</p></div>
+  {% if messages %}<form method="post" action="/driver/assistant/clear" data-confirm="Clear this conversation?">{{ m.csrf() }}<button class="btn secondary small">Clear chat</button></form>{% endif %}</div>
+
+<div class="alert warn"><strong>Only use when safely stopped.</strong> Answers are AI-generated and may be wrong — they never replace control-room instructions or approved procedures. <strong>Emergency? Call 999 and use <a href="/driver/sos">SOS</a>.</strong></div>
+{% if not ai_mode %}<div class="alert info">Running in <strong>offline mode</strong>: I can answer questions about your shift, weather, reports, contacts and the app. Procedural questions are answered with the approved procedure text. Your administrator can add a Claude (Anthropic), OpenAI or Gemini API key for full AI answers.</div>{% endif %}
+
+{% if not enabled %}
+<div class="alert error">The AI assistant has been disabled by your administrator.</div>
+{% else %}
+<div class="card chat" id="chat" data-ai="{{ '1' if ai_mode else '0' }}">
+  <div class="chat-log" id="chat-log" aria-live="polite">
+    {% for msg in messages %}
+      <div class="msg {{ msg.role }}{{ ' emergency' if msg.is_emergency }}">
+        <div class="bubble">{{ msg.content }}</div>
+        {% if msg.actions %}<div class="msg-actions">{% for a in msg.actions %}<a class="btn small {{ 'danger' if a.href.startswith('tel:') or a.href == '/driver/sos' else 'secondary' }}" href="{{ a.href }}">{{ a.label }}</a>{% endfor %}</div>{% endif %}
+        <small class="muted">{% if msg.role == 'assistant' %}{{ (msg.model or msg.provider) if msg.provider in ('anthropic','gemini','openai') else 'Offline assistant' }}{% if msg.cost_usd is not none %} · £{{ '%.5f'|format(msg.cost_usd * usd_to_gbp) }}{% endif %}{% if msg.safety_filtered %} · safety-filtered{% endif %} · {% endif %}{{ msg.created_at|dt('%H:%M') }}</small>
+      </div>
+    {% else %}
+      <div class="msg assistant" id="welcome"><div class="bubble">Hi {{ user.full_name.split(' ')[0] }} 👋 I'm your TransitGuard assistant.{% if shift %} I can see you're on {{ shift.vehicle.fleet_number }}, route {{ shift.route.code }}.{% endif %} What would you like to know?</div></div>
+    {% endfor %}
+    <div id="bottom"></div>
+  </div>
+  <div class="chips" id="chips">
+    {% for q in ['Any weather warnings on my route?', "What's the status of my reports?", 'What should I do if a passenger is taken ill?', 'How do I report a vehicle fault?', 'Who do I contact in an emergency?'] %}
+      <button type="button" class="chip" data-q="{{ q }}">{{ q }}</button>
+    {% endfor %}
+  </div>
+  <label class="check" style="margin:.5rem 0"><input type="checkbox" id="stopped-ack"> My vehicle is safely stopped</label>
+  <form method="post" action="/driver/assistant" class="chat-form" id="chat-form">{{ m.csrf() }}
+    <label for="message" class="sr-only">Your question</label>
+    <textarea id="message" name="message" maxlength="1500" required placeholder="Type your question…" rows="2"></textarea>
+    <div class="row">
+      <button type="button" class="btn secondary" id="ask-mic" aria-label="Ask by voice" title="Ask by voice">🎙️</button>
+      <button type="submit" class="btn" id="ask-send">Send</button>
+      <label class="check" style="font-weight:500"><input type="checkbox" id="read-aloud"> Read answers aloud</label>
+    </div>
+  </form>
+</div>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="/static/js/assistant.js"></script>{% endblock %}

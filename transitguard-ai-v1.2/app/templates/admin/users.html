@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Users</h1>
+<form method="get"><select name="role" data-autosubmit><option value="">All roles</option>{% for r in roles %}<option value="{{ r }}" {{ 'selected' if role == r }}>{{ r|label }}</option>{% endfor %}</select></form></div>
+<div class="card table-wrap"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Driver</th><th>Status</th><th>Last sign-in</th><th>Actions</th></tr></thead><tbody>
+{% for u in users %}<tr>
+  <td>{{ u.full_name }}</td><td>{{ u.email }}</td><td>{{ u.role|label }}</td>
+  <td>{% if u.driver %}{{ u.driver.employee_number }} · {{ u.driver.transport_type }}{% endif %}</td>
+  <td>{% if u.is_active %}<span class="badge st-resolved">Active</span>{% else %}<span class="badge st-open">Inactive</span>{% endif %}</td>
+  <td>{{ u.last_login_at|dt }}</td>
+  <td><details><summary>Manage</summary>
+    <form method="post" action="/admin/users/{{ u.id }}" class="row" style="margin:.4rem 0">{{ m.csrf() }}
+      {% if u.is_active %}<button class="btn secondary small" name="action" value="deactivate">Deactivate</button>{% else %}<button class="btn ok small" name="action" value="activate">Activate</button>{% endif %}</form>
+    {% if u.role != 'driver' %}<form method="post" action="/admin/users/{{ u.id }}" class="row" style="margin:.4rem 0">{{ m.csrf() }}<input type="hidden" name="action" value="role">
+      <select name="role" style="min-height:36px">{% for r in ['control','admin'] %}<option value="{{ r }}" {{ 'selected' if u.role == r }}>{{ r }}</option>{% endfor %}</select><button class="btn secondary small">Set role</button></form>{% endif %}
+    <form method="post" action="/admin/users/{{ u.id }}" class="row" style="margin:.4rem 0">{{ m.csrf() }}<input type="hidden" name="action" value="password">
+      <input type="password" name="password" placeholder="New password" minlength="10" required style="min-height:36px;max-width:180px" autocomplete="new-password"><button class="btn secondary small">Reset password</button></form>
+  </details></td></tr>
+{% endfor %}</tbody></table></div>
+
+<div class="card"><h2>Add user</h2>
+<form method="post" action="/admin/users">{{ m.csrf() }}
+<div class="grid g3">
+  <div class="field"><label>Full name</label><input name="full_name" type="text" required></div>
+  <div class="field"><label>Email</label><input name="email" type="email" required></div>
+  <div class="field"><label>Role</label><select name="role" id="new-role"><option value="driver">Driver</option><option value="control">Control room</option><option value="admin">Administrator</option></select></div>
+  <div class="field"><label>Temporary password</label><input name="password" type="password" minlength="10" required autocomplete="new-password"></div>
+  <div class="field"><label>Phone</label><input name="phone" type="tel"></div>
+  <div class="field"><label>Employee no. (drivers)</label><input name="employee_number" type="text"></div>
+  <div class="field"><label>Transport (drivers)</label><select name="transport_type"><option value="bus">Bus</option><option value="train">Train</option></select></div>
+  <div class="field"><label>Depot (drivers)</label><input name="depot" type="text"></div>
+</div><button class="btn">Create user</button></form></div>
+{% endblock %}

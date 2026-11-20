@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% import "partials/macros.html" as m with context %}
+{% block title %}Notifications{% endblock %}
+{% block main_class %}narrow{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Notifications</h1>
+  <form method="post" action="/notifications/read-all">{{ m.csrf() }}<button class="btn secondary small" type="submit">Mark all read</button></form></div>
+<div class="card">
+<ul class="list" id="notification-list">
+{% for n in notifications %}
+  <li class="{{ '' if n.read_at else 'unread' }}">
+    <div class="row between"><strong>{% if not n.read_at %}● {% endif %}{{ n.title }}</strong>{{ m.sev(n.severity) }}</div>
+    <div style="white-space:pre-line">{{ n.body }}</div>
+    <small>{{ n.kind|label }} · {{ n.created_at|dt }}{% if n.sender %} · from {{ n.sender.full_name }}{% endif %}
+      {% if n.incident_id %} · <a href="{{ '/driver/incidents/' if user.role == 'driver' else '/control/incidents/' }}{{ n.incident_id }}">Open incident</a>{% endif %}
+      {% if n.is_simulation %} · <span class="badge b-sim">Simulation</span>{% endif %}</small>
+  </li>
+{% else %}
+  <li class="muted">No notifications yet.</li>
+{% endfor %}
+</ul></div>
+{% endblock %}

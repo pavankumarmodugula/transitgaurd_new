@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Incident map{% endblock %}
+{% block head %}<link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Incident map</h1>
+<p class="map-legend"><span><span class="dot" style="background:#c62828"></span>Critical</span><span><span class="dot" style="background:#e67e00"></span>High</span><span><span class="dot" style="background:#d4a300"></span>Medium</span><span><span class="dot" style="background:#1d4ed8"></span>Low</span><span><span class="dot" style="background:#16a34a"></span>Resolved</span><span>— bus route</span><span>- - rail route</span><span>⛆ forecast alert</span></p></div>
+<div class="row"><label class="check"><input type="checkbox" id="m-active" checked> Active only</label><label class="check"><input type="checkbox" id="m-routes" checked> Routes</label><label class="check"><input type="checkbox" id="m-weather" checked> Weather</label></div></div>
+<div id="map" role="region" aria-label="Map of incidents, routes and weather alerts"></div>
+<p class="hint">Map data © OpenStreetMap contributors. Incidents without a GPS position are not shown — see the <a href="/control">incident list</a>.</p>
+{% endblock %}
+{% block scripts %}<script src="/static/vendor/leaflet/leaflet.js"></script><script src="/static/js/map.js"></script>{% endblock %}
